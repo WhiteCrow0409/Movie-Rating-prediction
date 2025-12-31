@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Rating Predictor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .model-result {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+
+        .model-result.dt {
+            border-left-color: #28a745;
+        }
+
+        .model-result h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .prediction {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .prediction.high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .prediction.low {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .input-summary {
+            background: #e7f3ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-summary h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .input-summary p {
+            color: #555;
+            margin: 5px 0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Movie Rating Predictor</h1>
+            <p>Predict movie ratings using Machine Learning</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Logistic Regression (76.27%) & Decision Tree (76.87%)</p>
+        </div>
+
+        <div class="content">
+            <form id="predictionForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="numVotes">Number of Votes</label>
+                        <input type="number" id="numVotes" name="numVotes" value="1000" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="runtimeMinutes">Runtime (minutes)</label>
+                        <input type="number" id="runtimeMinutes" name="runtimeMinutes" value="120" min="1" max="500" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="startYear">Release Year</label>
+                        <input type="number" id="startYear" name="startYear" value="2024" min="1900" max="2030" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="genre">Genre</label>
+                        <select id="genre" name="genre" required>
+                            {% for genre in genres %}
+                            <option value="{{ genre }}" {% if genre == 'Drama' %}selected{% endif %}>{{ genre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="isAdult">Adult Content</label>
+                    <select id="isAdult" name="isAdult" required>
+                        <option value="0" selected>No</option>
+                        <option value="1">Yes</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn">🔮 Predict Rating</button>
+            </form>
+
+            <div class="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #666;">Predicting...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="results" id="results">
+                <div class="input-summary" id="inputSummary"></div>
+
+                <div class="model-result">
+                    <h3>📊 Logistic Regression</h3>
+                    <div class="prediction" id="lrPrediction"></div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-label">Probability</div>
+                            <div class="metric-value" id="lrProbability"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Confidence</div>
+                            <div class="metric-value" id="lrConfidence"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="model-result dt">
+                    <h3>🌳 Decision Tree</h3>
+                    <div class="prediction" id="dtPrediction"></div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-label">Probability</div>
+                            <div class="metric-value" id="dtProbability"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Confidence</div>
+                            <div class="metric-value" id="dtConfidence"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Show loading, hide results and errors
+            document.querySelector('.loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            
+            // Get form data
+            const formData = {
+                numVotes: parseFloat(document.getElementById('numVotes').value),
+                runtimeMinutes: parseFloat(document.getElementById('runtimeMinutes').value),
+                startYear: parseFloat(document.getElementById('startYear').value),
+                genre: document.getElementById('genre').value,
+                isAdult: parseFloat(document.getElementById('isAdult').value)
+            };
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Display input summary
+                    const summary = data.input_features;
+                    document.getElementById('inputSummary').innerHTML = `
+                        <h4>Input Features</h4>
+                        <p><strong>Votes:</strong> ${summary['Number of Votes'].toLocaleString()}</p>
+                        <p><strong>Runtime:</strong> ${summary['Runtime (minutes)']} minutes</p>
+                        <p><strong>Year:</strong> ${summary['Release Year']}</p>
+                        <p><strong>Genre:</strong> ${summary['Genre']}</p>
+                        <p><strong>Adult:</strong> ${summary['Adult Content']}</p>
+                    `;
+                    
+                    // Display Logistic Regression results
+                    const lr = data.logistic_regression;
+                    const lrPred = document.getElementById('lrPrediction');
+                    lrPred.textContent = lr.prediction;
+                    lrPred.className = 'prediction ' + (lr.prediction.includes('High') ? 'high' : 'low');
+                    document.getElementById('lrProbability').textContent = (lr.probability * 100).toFixed(1) + '%';
+                    document.getElementById('lrConfidence').textContent = (lr.confidence * 100).toFixed(1) + '%';
+                    
+                    // Display Decision Tree results
+                    const dt = data.decision_tree;
+                    const dtPred = document.getElementById('dtPrediction');
+                    dtPred.textContent = dt.prediction;
+                    dtPred.className = 'prediction ' + (dt.prediction.includes('High') ? 'high' : 'low');
+                    document.getElementById('dtProbability').textContent = (dt.probability * 100).toFixed(1) + '%';
+                    document.getElementById('dtConfidence').textContent = (dt.confidence * 100).toFixed(1) + '%';
+                    
+                    // Show results
+                    document.getElementById('results').style.display = 'block';
+                } else {
+                    throw new Error(data.error || 'Prediction failed');
+                }
+            } catch (error) {
+                document.getElementById('error').textContent = '❌ Error: ' + error.message;
+                document.getElementById('error').style.display = 'block';
+            } finally {
+                document.querySelector('.loading').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
